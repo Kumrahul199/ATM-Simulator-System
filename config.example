@@ -1,0 +1,11 @@
+# Copy this file to config.ini (which is gitignored) and fill in your values:
+#   cp config.example config.ini
+#
+# Environment variables override these settings:
+#   ATM_DB_HOST, ATM_DB_PORT, ATM_DB_USER, ATM_DB_PASSWORD, ATM_DB_NAME
+
+db.host = 127.0.0.1
+db.port = 3306
+db.user = atm_app
+db.password = change-me
+db.name = atm_db

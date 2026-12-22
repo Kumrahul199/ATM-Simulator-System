@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATM Simulator · Rahul Kumar</title>
+<meta name="description" content="A terminal ATM built in C++17 with object-oriented design and MySQL: PIN login with salted hashes, card lockout, withdrawals, deposits and transaction history.">
+<meta property="og:title" content="ATM Simulator System">
+<meta property="og:description" content="C++17 · OOP · MySQL. PIN authentication, balance inquiry, withdrawal, deposit and transaction history, with 36 automated tests.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='7' width='26' height='18' rx='3' fill='none' stroke='%234f46e5' stroke-width='3'/><line x1='3' y1='13' x2='29' y2='13' stroke='%234f46e5' stroke-width='3'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f7fb; --surface:#ffffff; --surface-2:#f1f1f7; --text:#15151f; --muted:#5d5d72;
+  --border:#e3e3ee; --accent:#4f46e5; --accent-2:#7c3aed; --accent-soft:#eef0ff;
+  --danger:#dc2626; --danger-soft:#fdecec; --ok:#15803d; --ok-soft:#e8f6ec; --warn:#b45309;
+  --shadow:0 1px 2px rgba(20,20,40,.05),0 8px 24px rgba(20,20,40,.06);
+  --radius:14px; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e0e14; --surface:#17171f; --surface-2:#1f1f2a; --text:#ececf3; --muted:#a0a0b4;
+    --border:#2b2b38; --accent:#8b85ff; --accent-2:#b18cff; --accent-soft:#23224a;
+    --danger:#f87171; --danger-soft:#3a1d1f; --ok:#4ade80; --ok-soft:#173022; --warn:#fbbf24;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e0e14; --surface:#17171f; --surface-2:#1f1f2a; --text:#ececf3; --muted:#a0a0b4;
+  --border:#2b2b38; --accent:#8b85ff; --accent-2:#b18cff; --accent-soft:#23224a;
+  --danger:#f87171; --danger-soft:#3a1d1f; --ok:#4ade80; --ok-soft:#173022; --warn:#fbbf24;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,.mono{font-family:var(--mono);font-size:.9em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+@media (max-width:480px){.wrap{padding:0 16px}}
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);white-space:nowrap}
+.brand:hover{text-decoration:none}
+.navlinks{display:flex;gap:22px;font-size:.93rem}
+.navlinks a{color:var(--muted);white-space:nowrap}
+.navlinks a:hover{color:var(--text);text-decoration:none}
+@media (max-width:640px){.navlinks a:not(.keep){display:none}}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;font-size:.95rem;border:1px solid transparent;cursor:pointer;transition:transform .08s ease,background .15s;font-family:inherit}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{text-decoration:none;filter:brightness(1.08)}
+.btn-ghost{background:var(--surface);border-color:var(--border);color:var(--text)}
+.btn-ghost:hover{text-decoration:none;background:var(--surface-2)}
+.btn-sm{padding:7px 12px;font-size:.85rem;border-radius:8px}
+
+header.hero{padding:72px 0 40px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:5px 12px;border-radius:999px}
+h1{font-size:clamp(2.1rem,5vw,3.4rem);line-height:1.1;letter-spacing:-.02em;margin:18px 0 16px;font-weight:800}
+h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:1.15rem;color:var(--muted);max-width:660px;margin:0 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:44px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.stat b{display:block;font-size:1.5rem;letter-spacing:-.01em}
+.stat span{color:var(--muted);font-size:.85rem}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+section{padding:56px 0;scroll-margin-top:60px}
+h2{font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.015em;margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 28px;max-width:680px}
+
+/* Recorded session */
+.window{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.titlebar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:.82rem;color:var(--muted)}
+.dots{display:flex;gap:6px;margin-right:6px}
+.dots i{width:11px;height:11px;border-radius:50%;background:#ff5f57}
+.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.titlebar .t{flex:1;text-align:center;margin-right:50px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.term{background:#0f0f17;color:#dcdce8;font-family:var(--mono);font-size:.82rem;line-height:1.6;padding:16px 18px;height:460px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+@media (max-width:560px){.term{font-size:.72rem;height:420px;padding:12px}}
+.term .in{color:#fde68a}
+.term .ok{color:#86efac}
+.term .bad{color:#fca5a5}
+.term .dim{color:#8b8ba3}
+.term .hd{color:#a5b4fc}
+.cursor{display:inline-block;width:.6em;height:1.1em;background:#dcdce8;vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--border);background:var(--surface-2)}
+.controls .spacer{flex:1}
+.chapters{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:.8rem;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.progress{height:3px;background:var(--border)}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s linear}
+.note{font-size:.82rem;color:var(--muted);margin-top:14px}
+
+/* Feature grid */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:860px){.grid3{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.grid3{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card h3{margin:10px 0 6px;font-size:1.02rem}
+.card p{margin:0;color:var(--muted);font-size:.92rem}
+.ico{width:36px;height:36px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:1rem}
+
+/* Class design */
+.diagram{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;overflow-x:auto}
+.diagram svg{width:100%;min-width:620px;height:auto;display:block}
+.diagram svg text{font-family:Inter,sans-serif;fill:var(--text)}
+.diagram svg .mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:10.5px;fill:var(--muted)}
+.diagram svg .m{fill:var(--muted)}
+.diagram svg .box{fill:var(--surface-2);stroke:var(--border);stroke-width:1.2}
+.diagram svg .hl{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2}
+.diagram svg .db{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.2}
+.diagram svg .sep{stroke:var(--border)}
+.diagram svg .hlsep{stroke:var(--accent);opacity:.4}
+.diagram svg .ln{stroke:var(--muted);fill:none;stroke-width:1.4}
+.diagram svg .dash{stroke-dasharray:5 4}
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;font-size:.8rem;color:var(--muted)}
+.modules{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-top:20px}
+.modules div{display:grid;grid-template-columns:200px 1fr;gap:12px;padding:11px 16px;border-bottom:1px solid var(--border);font-size:.88rem}
+.modules div:last-child{border-bottom:0}
+.modules code{color:var(--accent)}
+.modules span{color:var(--muted)}
+@media (max-width:560px){.modules div{grid-template-columns:1fr;gap:2px}}
+
+.decisions{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+@media (max-width:720px){.decisions{grid-template-columns:1fr}}
+.decisions .card h3{margin-top:0}
+.stack{display:flex;flex-wrap:wrap;gap:8px}
+.stack span{font-size:.85rem;padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border)}
+
+table.creds{width:100%;border-collapse:collapse;font-size:.9rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:22px}
+.creds th{text-align:left;font-weight:600;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+.creds td{padding:10px 14px;border-bottom:1px solid var(--border)}
+.creds tr:last-child td{border-bottom:0}
+.creds td:first-child,.creds td:nth-child(2){font-family:var(--mono);font-size:.85rem;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+
+pre{background:#11111a;color:#e6e6f0;border-radius:12px;padding:16px 18px;overflow:auto;font-family:var(--mono);font-size:.85rem;line-height:1.7;margin:0}
+pre .c{color:#7d7d95}
+footer{border-top:1px solid var(--border);padding:28px 0 40px;color:var(--muted);font-size:.88rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#">
+      <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="3" fill="none" stroke="var(--accent)" stroke-width="3"/><line x1="3" y1="13" x2="29" y2="13" stroke="var(--accent)" stroke-width="3"/></svg>
+      ATM Simulator
+    </a>
+    <div class="navlinks">
+      <a href="#session" class="keep">Demo</a>
+      <a href="#features">Features</a>
+      <a href="#design">Class design</a>
+      <a href="#run">Run it</a>
+      <a href="https://github.com/Kumrahul199/atm-simulator" class="keep">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">● C++17 · OOP · MySQL · 36 tests passing</span>
+    <h1>A bank ATM in your terminal.<br><span class="grad">Secure PINs, real SQL transactions.</span></h1>
+    <p class="lede">Log in with a card and PIN, check your balance, withdraw and deposit cash, and see your transaction history. The app is written in modern C++ with clean classes. Accounts and transactions live in MySQL, and every change of balance is saved atomically with its log entry.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#session">▶ Watch a session</a>
+      <a class="btn btn-ghost" href="https://github.com/Kumrahul199/atm-simulator">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        View source code
+      </a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>~1,700</b><span>lines of C++17</span></div>
+      <div class="stat"><b>36</b><span>unit tests (doctest)</span></div>
+      <div class="stat"><b>8</b><span>classes, 2 database backends</span></div>
+      <div class="stat"><b>0</b><span>plain-text PINs stored</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="session">
+  <div class="wrap">
+    <h2>Watch a session</h2>
+    <p class="sub">A recording of the real program running in demo mode. Jump to any part with the buttons below the terminal.</p>
+
+    <div class="window">
+      <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span class="t">rahul@macbook — ./build/atm --demo</span></div>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="term" id="term" aria-live="off" role="log" aria-label="Recorded terminal session"></div>
+      <div class="controls">
+        <button class="btn btn-ghost btn-sm" id="playBtn" type="button">⏸ Pause</button>
+        <button class="btn btn-ghost btn-sm" id="restartBtn" type="button">↺ Restart</button>
+        <button class="btn btn-ghost btn-sm" id="speedBtn" type="button">1× speed</button>
+        <span class="spacer"></span>
+        <div class="chapters" id="chapters"></div>
+      </div>
+    </div>
+    <p class="note">Card numbers and PINs here are the public demo values from <code>sql/seed.sql</code>. In a real terminal the PIN shows as <code>****</code> while you type.</p>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Features</h2>
+    <p class="sub">The core of an ATM, plus the security rules a real bank would expect.</p>
+    <div class="grid3">
+      <div class="card"><div class="ico">🔐</div><h3>PIN authentication</h3><p>4-digit PIN, masked while typing. Only a salted <b>PBKDF2-HMAC-SHA256</b> hash is stored, and checks run in constant time.</p></div>
+      <div class="card"><div class="ico">⛔</div><h3>Card lockout</h3><p>Three wrong PINs block the card. The counter is saved in the database, so restarting the app doesn't reset it.</p></div>
+      <div class="card"><div class="ico">💵</div><h3>Cash withdrawal</h3><p>Amounts must be multiples of Rs. 100, covered by the balance, and within a Rs. 20,000 daily limit.</p></div>
+      <div class="card"><div class="ico">🏦</div><h3>Deposit & balance</h3><p>Deposit any amount up to Rs. 2,00,000 at a time and check the live balance. Money is kept as whole paise, so there are no rounding errors.</p></div>
+      <div class="card"><div class="ico">🧾</div><h3>Transaction history</h3><p>Every deposit and withdrawal is logged with a timestamp and the balance after it. The mini statement shows the last five.</p></div>
+      <div class="card"><div class="ico">🗄️</div><h3>MySQL, done safely</h3><p>Prepared statements only, so SQL injection can't work. Each money movement and its log row commit together in one transaction.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="design">
+  <div class="wrap">
+    <h2>Class design</h2>
+    <p class="sub">The <code>ATM</code> class holds the business rules and talks only to an abstract <code>Database</code>. Swapping MySQL for the in-memory store needs no change to the ATM logic, and that's what makes it easy to test.</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 760 470" role="img" aria-label="Class diagram: ConsoleUI drives ATM. ATM uses the Database interface and PinHasher. MySqlDatabase and InMemoryDatabase implement Database, which returns Account objects and logs Transaction objects.">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+          <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto"><path d="M1 1L11 6L1 11z" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.2"/></marker>
+        </defs>
+
+        <!-- ConsoleUI -->
+        <rect class="box" x="20" y="45" width="170" height="80" rx="10"/>
+        <text x="105" y="70" text-anchor="middle" font-size="14" font-weight="700">ConsoleUI</text>
+        <line class="sep" x1="20" y1="82" x2="190" y2="82"/>
+        <text class="mono" x="32" y="100">+run()</text>
+        <text class="mono" x="32" y="115">-readPin()  // masked</text>
+
+        <!-- ATM -->
+        <rect class="hl" x="260" y="15" width="240" height="175" rx="10"/>
+        <text x="380" y="40" text-anchor="middle" font-size="15" font-weight="700">ATM</text>
+        <line class="hlsep" x1="260" y1="52" x2="500" y2="52"/>
+        <text class="mono" x="272" y="70">-db : Database&amp;</text>
+        <text class="mono" x="272" y="84">-policy : AtmPolicy</text>
+        <line class="hlsep" x1="260" y1="94" x2="500" y2="94"/>
+        <text class="mono" x="272" y="112">+login(card, pin)</text>
+        <text class="mono" x="272" y="126">+balanceInquiry()</text>
+        <text class="mono" x="272" y="140">+withdraw(amount)</text>
+        <text class="mono" x="272" y="154">+deposit(amount)</text>
+        <text class="mono" x="272" y="168">+miniStatement()</text>
+        <text class="mono" x="272" y="182">+changePin(old, new)</text>
+
+        <!-- PinHasher -->
+        <rect class="box" x="570" y="45" width="170" height="80" rx="10"/>
+        <text x="655" y="70" text-anchor="middle" font-size="14" font-weight="700">PinHasher</text>
+        <line class="sep" x1="570" y1="82" x2="740" y2="82"/>
+        <text class="mono" x="582" y="100">+hash(pin)</text>
+        <text class="mono" x="582" y="115">+verify(pin, hash)</text>
+
+        <!-- Database interface -->
+        <rect class="hl" x="260" y="240" width="240" height="132" rx="10"/>
+        <text class="m" x="380" y="260" text-anchor="middle" font-size="11">«interface»</text>
+        <text x="380" y="277" text-anchor="middle" font-size="15" font-weight="700">Database</text>
+        <line class="hlsep" x1="260" y1="288" x2="500" y2="288"/>
+        <text class="mono" x="272" y="306">+findAccountByCard(card)</text>
+        <text class="mono" x="272" y="320">+registerFailedLogin(id)</text>
+        <text class="mono" x="272" y="334">+deposit(id, amount)</text>
+        <text class="mono" x="272" y="348">+withdraw(id, amt, limit)</text>
+        <text class="mono" x="272" y="362">+recentTransactions(id, n)</text>
+
+        <!-- Account -->
+        <rect class="box" x="20" y="240" width="170" height="125" rx="10"/>
+        <text x="105" y="265" text-anchor="middle" font-size="14" font-weight="700">Account</text>
+        <line class="sep" x1="20" y1="277" x2="190" y2="277"/>
+        <text class="mono" x="32" y="295">-cardNumber</text>
+        <text class="mono" x="32" y="309">-holderName</text>
+        <text class="mono" x="32" y="323">-pinHash</text>
+        <text class="mono" x="32" y="337">-balance : Paise</text>
+        <text class="mono" x="32" y="351">-failedAttempts</text>
+
+        <!-- Transaction -->
+        <rect class="box" x="570" y="240" width="170" height="125" rx="10"/>
+        <text x="655" y="265" text-anchor="middle" font-size="14" font-weight="700">Transaction</text>
+        <line class="sep" x1="570" y1="277" x2="740" y2="277"/>
+        <text class="mono" x="582" y="295">-type</text>
+        <text class="mono" x="582" y="309">-amount : Paise</text>
+        <text class="mono" x="582" y="323">-balanceAfter</text>
+        <text class="mono" x="582" y="337">-timestamp</text>
+        <text class="mono" x="582" y="351">+toStatementLine()</text>
+
+        <!-- Implementations -->
+        <rect class="db" x="170" y="405" width="190" height="50" rx="10"/>
+        <text x="265" y="428" text-anchor="middle" font-size="13" font-weight="700">MySqlDatabase</text>
+        <text class="m" x="265" y="444" text-anchor="middle" font-size="10.5">prepared statements · SQL txns</text>
+        <rect class="db" x="400" y="405" width="190" height="50" rx="10"/>
+        <text x="495" y="428" text-anchor="middle" font-size="13" font-weight="700">InMemoryDatabase</text>
+        <text class="m" x="495" y="444" text-anchor="middle" font-size="10.5">demo mode · unit tests</text>
+
+        <!-- Relations -->
+        <path class="ln" d="M190 85H256" marker-end="url(#arr)"/>
+        <text class="m" x="223" y="78" text-anchor="middle" font-size="10.5">drives</text>
+        <path class="ln dash" d="M500 85H566" marker-end="url(#arr)"/>
+        <text class="m" x="533" y="78" text-anchor="middle" font-size="10.5">verifies</text>
+        <path class="ln" d="M380 190V236" marker-end="url(#arr)"/>
+        <text class="m" x="388" y="218" font-size="10.5">uses</text>
+        <path class="ln dash" d="M260 302H194" marker-end="url(#arr)"/>
+        <text class="m" x="227" y="295" text-anchor="middle" font-size="10.5">returns</text>
+        <path class="ln dash" d="M500 302H566" marker-end="url(#arr)"/>
+        <text class="m" x="533" y="295" text-anchor="middle" font-size="10.5">logs</text>
+        <path class="ln dash" d="M265 405V390H330V376" marker-end="url(#tri)"/>
+        <path class="ln dash" d="M495 405V390H430V376" marker-end="url(#tri)"/>
+        <text class="m" x="380" y="401" text-anchor="middle" font-size="10.5">implement</text>
+      </svg>
+    </div>
+    <div class="legend"><span>→ uses / drives</span><span>⇢ depends on</span><span>▷ implements interface</span></div>
+
+    <div class="modules">
+      <div><code>Account</code><span>A customer's card, name, PIN hash, balance and lockout state</span></div>
+      <div><code>Transaction</code><span>One logged deposit or withdrawal, with the balance after it and a timestamp</span></div>
+      <div><code>ATM</code><span>Session handling and every business rule: PIN checks, lockout, Rs. 100 multiples, daily limit</span></div>
+      <div><code>Database</code><span>Abstract repository: the only way the ATM reads or changes data</span></div>
+      <div><code>MySqlDatabase</code><span>libmysqlclient prepared statements; row locks and one transaction per money movement</span></div>
+      <div><code>InMemoryDatabase</code><span>Same interface in memory, with an injectable clock so tests can jump to the next day</span></div>
+      <div><code>PinHasher</code><span>SHA-256, HMAC and PBKDF2 written from scratch, checked against the published test vectors</span></div>
+      <div><code>ConsoleUI</code><span>Text menu that reads any input stream, so tests can script whole sessions</span></div>
+    </div>
+
+    <div class="decisions">
+      <div class="card"><h3>Engineering decisions</h3><p>Dependency inversion keeps the ATM independent of storage, so the same rules run on MySQL and in memory. Money is an <code>int64</code> count of paise in C++ and <code>BIGINT</code> in MySQL, never a float. Withdrawals lock the account row with <code>SELECT … FOR UPDATE</code>, so two sessions can't spend the same money.</p></div>
+      <div class="card"><h3>Testing & CI</h3><p>36 doctest cases cover hashing test vectors, withdrawal rules, the daily-limit reset, lockout and full scripted menu sessions. MySQL integration tests, including an SQL-injection check, run in GitHub Actions against a MySQL 8.4 container on every push.</p></div>
+    </div>
+
+    <h3 style="margin:32px 0 12px;font-size:1rem">Tech stack</h3>
+    <div class="stack"><span>C++17</span><span>OOP: classes, interfaces, RAII</span><span>MySQL 8</span><span>libmysqlclient</span><span>CMake</span><span>doctest</span><span>GitHub Actions</span><span>macOS · Linux</span></div>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <h2>Run it yourself</h2>
+    <p class="sub">Demo mode needs only a C++ compiler and CMake. MySQL is optional.</p>
+    <div class="tablewrap">
+      <table class="creds">
+        <thead><tr><th>Card number</th><th>PIN</th><th>Holder</th><th>Opening balance</th></tr></thead>
+        <tbody>
+          <tr><td>4111 1111 1111 1111</td><td>1234</td><td>Asha Verma</td><td>Rs. 25,000.00</td></tr>
+          <tr><td>4222 2222 2222 2222</td><td>4321</td><td>Rohan Mehta</td><td>Rs. 8,500.00</td></tr>
+          <tr><td>4333 3333 3333 3333</td><td>2468</td><td>Priya Nair</td><td>Rs. 1,20,000.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+<pre><span class="c"># clone and build (macOS: brew install cmake mysql)</span>
+git clone https://github.com/Kumrahul199/atm-simulator.git
+cd atm-simulator
+cmake -S . -B build && cmake --build build
+
+<span class="c"># run the tests</span>
+ctest --test-dir build --output-on-failure
+
+<span class="c"># demo mode: in-memory bank, no database needed</span>
+./build/atm --demo
+
+<span class="c"># with MySQL: load the schema and demo data, then connect</span>
+mysql -u root &lt; sql/schema.sql &amp;&amp; mysql -u root &lt; sql/seed.sql
+cp config.example config.ini   <span class="c"># set db.user / db.password (gitignored)</span>
+./build/atm --mysql</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Built by <b>Rahul Kumar</b> · MIT License</span>
+    <span><a href="https://github.com/Kumrahul199/atm-simulator">github.com/Kumrahul199/atm-simulator</a></span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // In-page links: scroll in JS so they also work from file: or data: previews.
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const id = a.getAttribute("href").slice(1);
+    e.preventDefault();
+    if (!id) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    try { if (location.protocol.startsWith("http")) history.replaceState(null, "", "#" + id); } catch {}
+  });
+
+  // ---- Recorded session (output captured from ./build/atm --demo) ----
+  const MENU = [
+    ["hd", "\n----------------- MAIN MENU ------------------\n"],
+    ["", "  1. Balance inquiry\n  2. Cash withdrawal\n  3. Cash deposit\n  4. Mini statement\n  5. Change PIN\n  6. Logout\n"],
+    ["", "Select an option: "],
+  ];
+  // Steps: [kind, text]. kind "type" = typed by the user; "pin" = typed but masked;
+  // "wait" = pause in ms; anything else = program output with that colour class.
+  const S = [];
+  const chapter = name => S.push(["chapter", name]);
+  const out = (cls, text) => S.push([cls, text]);
+  const type = text => S.push(["type", text]);
+  const pin = text => S.push(["pin", text]);
+  const wait = ms => S.push(["wait", ms]);
+  const menu = () => MENU.forEach(m => S.push(m));
+
+  chapter("Login");
+  out("dim", "$ ");
+  type("./build/atm --demo");
+  wait(400);
+  out("dim", "\n[demo mode] Using the in-memory bank. Demo cards:\n  4111 1111 1111 1111  PIN 1234  (Asha Verma)\n  4222 2222 2222 2222  PIN 4321  (Rohan Mehta)\n  4333 3333 3333 3333  PIN 2468  (Priya Nair)\n");
+  out("hd", "\n==============================================\n       Welcome to CLI Bank ATM\n==============================================\n");
+  out("", "Enter card number (or 'q' to quit): ");
+  type("4111 1111 1111 1111");
+  out("", "\nEnter 4-digit PIN: ");
+  pin("1234");
+  wait(500);
+  out("ok", "\n\nLogin successful. Welcome, Asha Verma!\n");
+  menu();
+
+  chapter("Balance");
+  type("1");
+  out("", "\nAvailable balance: ");
+  out("ok", "Rs. 25,000.00\n");
+  wait(700);
+  menu();
+
+  chapter("Withdraw");
+  type("2");
+  out("", "\nRemaining daily withdrawal limit: Rs. 20,000.00\nEnter amount to withdraw (multiples of 100): Rs. ");
+  type("2000");
+  wait(400);
+  out("ok", "\nPlease collect your cash: Rs. 2,000.00\nNew balance: Rs. 23,000.00\n");
+  wait(700);
+  menu();
+  type("2");
+  out("", "\nRemaining daily withdrawal limit: Rs. 18,000.00\nEnter amount to withdraw (multiples of 100): Rs. ");
+  type("150");
+  wait(400);
+  out("bad", "\nAmount must be a multiple of Rs. 100.\n");
+  wait(700);
+  menu();
+
+  chapter("Deposit");
+  type("3");
+  out("", "\nEnter amount to deposit: Rs. ");
+  type("5000");
+  wait(400);
+  out("ok", "\nDeposited Rs. 5,000.00. New balance: Rs. 28,000.00\n");
+  wait(700);
+  menu();
+
+  chapter("Statement");
+  type("4");
+  out("hd", "\n\n--------------- MINI STATEMENT ---------------\n");
+  out("", "Card: XXXX XXXX XXXX 1111   Asha Verma\n");
+  out("", "2026-12-22 11:56:47  DEPOSIT        +Rs. 5,000.00   bal Rs. 28,000.00\n");
+  out("", "2026-12-22 11:56:47  WITHDRAWAL     -Rs. 2,000.00   bal Rs. 23,000.00\n");
+  out("", "Available balance: Rs. 28,000.00\n");
+  wait(1200);
+  menu();
+  type("6");
+  out("", "\nYou have been logged out. Please take your card.\n");
+
+  chapter("Lockout");
+  out("hd", "\n==============================================\n       Welcome to CLI Bank ATM\n==============================================\n");
+  for (const [p, msg] of [["0000", "Incorrect PIN. 2 attempts left before the card is blocked."],
+                          ["9999", "Incorrect PIN. 1 attempt left before the card is blocked."],
+                          ["1111", "This card has been blocked after 3 incorrect PIN attempts. Please contact your branch."]]) {
+    out("", "Enter card number (or 'q' to quit): ");
+    type("4222 2222 2222 2222");
+    out("", "\nEnter 4-digit PIN: ");
+    pin(p);
+    wait(400);
+    out("bad", "\n" + msg + "\n\n");
+  }
+  out("", "Enter card number (or 'q' to quit): ");
+  type("q");
+  out("", "\n\nThank you for banking with CLI Bank. Goodbye!\n");
+  out("dim", "$ ");
+
+  // ---- Player ----
+  const term = document.getElementById("term");
+  const bar = document.getElementById("bar");
+  const playBtn = document.getElementById("playBtn");
+  const speedBtn = document.getElementById("speedBtn");
+  const chaptersEl = document.getElementById("chapters");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const chapters = [];
+  S.forEach((s, i) => { if (s[0] === "chapter") chapters.push({ name: s[1], index: i }); });
+  const chipEls = chapters.map(c => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = c.name;
+    b.onclick = () => jumpTo(c.index);
+    chaptersEl.appendChild(b);
+    return b;
+  });
+
+  let step = 0, charPos = 0, playing = true, speed = 1, timer = null;
+  const cursor = document.createElement("span");
+  cursor.className = "cursor";
+
+  function append(cls, text) {
+    const span = document.createElement("span");
+    if (cls) span.className = cls;
+    span.textContent = text;
+    term.insertBefore(span, cursor);
+    return span;
+  }
+  function scroll() { term.scrollTop = term.scrollHeight; }
+  function markChapter() {
+    let current = -1;
+    chapters.forEach((c, i) => { if (step >= c.index) current = i; });
+    chipEls.forEach((el, i) => el.classList.toggle("on", i === current));
+    bar.style.width = (100 * Math.min(step, S.length) / S.length) + "%";
+  }
+
+  // Render one step instantly (used for jumping and reduced motion).
+  function renderInstant(s) {
+    const [kind, text] = s;
+    if (kind === "chapter" || kind === "wait") return;
+    if (kind === "type") append("in", text);
+    else if (kind === "pin") append("in", "*".repeat(text.length));
+    else append(kind, text);
+  }
+
+  function reset() {
+    clearTimeout(timer);
+    term.textContent = "";
+    term.appendChild(cursor);
+    step = 0; charPos = 0;
+  }
+
+  function jumpTo(index) {
+    reset();
+    while (step < index) renderInstant(S[step++]);
+    scroll(); markChapter();
+    if (!playing) setPlaying(true); else tick();
+  }
+
+  function tick() {
+    clearTimeout(timer);
+    if (!playing) return;
+    if (step >= S.length) { markChapter(); setPlaying(false, true); return; }
+    const [kind, text] = S[step];
+    let delay = 0;
+    if (kind === "type" || kind === "pin") {
+      if (charPos === 0) { typingSpan = append("in", ""); }
+      typingSpan.textContent += kind === "pin" ? "*" : text[charPos];
+      charPos++;
+      delay = 55 + Math.random() * 60;
+      if (charPos >= text.length) { charPos = 0; step++; delay = 350; }
+    } else if (kind === "wait") {
+      step++; delay = text;
+    } else if (kind === "chapter") {
+      step++; delay = 0;
+    } else {
+      append(kind, text); step++; delay = text.length > 60 ? 160 : 90;
+    }
+    scroll(); markChapter();
+    timer = setTimeout(tick, delay / speed);
+  }
+  let typingSpan = null;
+
+  function setPlaying(on, finished = false) {
+    playing = on;
+    playBtn.textContent = on ? "⏸ Pause" : (finished ? "↺ Replay" : "▶ Play");
+    if (on) {
+      if (step >= S.length) { reset(); }
+      tick();
+    } else clearTimeout(timer);
+  }
+
+  playBtn.onclick = () => {
+    if (!playing && step >= S.length) { reset(); setPlaying(true); return; }
+    setPlaying(!playing);
+  };
+  document.getElementById("restartBtn").onclick = () => { reset(); markChapter(); setPlaying(true); };
+  speedBtn.onclick = () => {
+    speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
+    speedBtn.textContent = speed + "× speed";
+  };
+
+  reset();
+  if (reduceMotion) {
+    // Show the whole transcript at once; no animation.
+    while (step < S.length) renderInstant(S[step++]);
+    markChapter(); setPlaying(false, true);
+  } else {
+    // Start playing when the terminal scrolls into view.
+    playing = false; playBtn.textContent = "▶ Play";
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { io.disconnect(); setPlaying(true); }
+    }, { threshold: 0.3 });
+    io.observe(term);
+  }
+})();
+</script>
+</body>
+</html>
