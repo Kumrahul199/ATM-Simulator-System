@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit-tests:
+    name: Unit tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (demo backend only)
+        run: cmake -S . -B build -DATM_WITH_MYSQL=OFF -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Demo smoke test
+        run: |
+          printf '4111111111111111\n1234\n1\n2\n2000\n4\n6\nq\n' | ./build/atm --demo | tee demo.log
+          grep -q "Welcome, Asha Verma!" demo.log
+          grep -q "New balance: Rs. 23,000.00" demo.log
+
+  mysql-integration:
+    name: MySQL integration tests
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      ATM_DB_HOST: 127.0.0.1
+      ATM_DB_PORT: 3306
+      ATM_DB_USER: atm_app
+      ATM_DB_PASSWORD: ci-only-password
+      ATM_DB_NAME: atm_db
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MySQL client library
+        run: sudo apt-get update && sudo apt-get install -y libmysqlclient-dev mysql-client
+
+      - name: Load schema, seed data and app user
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot < sql/schema.sql
+          mysql -h 127.0.0.1 -uroot -proot < sql/seed.sql
+          mysql -h 127.0.0.1 -uroot -proot -e "
+            CREATE USER 'atm_app'@'%' IDENTIFIED BY 'ci-only-password';
+            GRANT SELECT, INSERT, UPDATE, DELETE ON atm_db.* TO 'atm_app'@'%';"
+
+      - name: Configure (with MySQL)
+        run: cmake -S . -B build -DATM_WITH_MYSQL=ON -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run unit + MySQL integration tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: MySQL smoke test with seeded demo account
+        run: |
+          printf '4222222222222222\n4321\n3\n1500\n4\n6\nq\n' | ./build/atm --mysql | tee mysql.log
+          grep -q "Welcome, Rohan Mehta!" mysql.log
+          grep -q "New balance: Rs. 10,000.00" mysql.log
