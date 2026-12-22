@@ -268,6 +268,12 @@ This card has been blocked after 3 incorrect PIN attempts. Please contact your b
 This is a learning and portfolio project, not banking software. A real ATM would also need
 hardware security modules, encrypted PIN blocks, audit logging and network-level protections.
 
+## Showcase page
+
+`website/index.html` is a single-file project page: features, the class diagram and a replay
+of a recorded terminal session. To host it on Vercel, import the repository and set the
+**Root Directory** to `website` (no build step needed).
+
 ## License
 
 [MIT](LICENSE)
